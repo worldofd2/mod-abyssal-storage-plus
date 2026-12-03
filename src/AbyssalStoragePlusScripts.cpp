@@ -492,7 +492,7 @@ public:
         }
     }
 
-    void OnPlayerAfterTakeMailItem(Player* player, uint32 itemEntry, uint32 count) override
+    void OnPlayerAfterTakeMailItem(Player* player, Mail const* /*mail*/, uint32 itemEntry, ObjectGuid::LowType /*itemGuid*/, uint32 count, CharacterDatabaseTransaction /*trans*/) override
     {
         if (!sAbyssalStoragePlusMgr->IsEnabled() || !player || !itemEntry)
             return;

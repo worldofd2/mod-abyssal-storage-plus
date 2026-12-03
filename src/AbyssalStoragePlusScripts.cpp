@@ -848,6 +848,14 @@ public:
 
         uint32 accountId = player->GetSession()->GetAccountId();
 
+        // Ignore unrelated spells while processing a queued craft.
+        // Other spells must not clear the pending crafting state.
+        if (data->pendingSpellId != 0 &&
+            spellInfo->Id != data->pendingSpellId)
+        {
+            return;
+        }
+
         // A vault-backed craft whose product never appeared owes nothing
         data->craftPayPending = false;
 
@@ -868,7 +876,12 @@ public:
             data->pendingCrafts--;
             data->craftPayPending = true;
 
-            player->CastSpell(player, data->pendingSpellId, TRIGGERED_IGNORE_POWER_AND_REAGENT_COST);
+            SpellCastResult result = player->CastSpell(
+                player,
+                data->pendingSpellId,
+                TRIGGERED_IGNORE_POWER_AND_REAGENT_COST
+            );
+
             return;
         }
 
@@ -1623,6 +1636,17 @@ public:
         craftCount = std::min(craftCount, maxCrafts);
 
         AbyssalPlayerData* data = GetAbyssalData(player);
+
+        // Prevent a new crafting request from interrupting an active queue.
+        if (data && data->pendingSpellId != 0)
+        {
+            handler->SendSysMessage(
+                "|cFF00B0E8Abyssal Storage Plus:|r "
+                "You are already crafting. Please wait until the current queue finishes."
+            );
+
+            return true;
+        }
 
         // Reagents are only taken once the product appears (OnPlayerCreateItem),
         // so a cancelled or failed craft costs nothing
